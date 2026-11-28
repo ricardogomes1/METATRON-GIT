@@ -1,0 +1,59 @@
+services:
+  db:
+    image: mariadb:11
+    container_name: metatron-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: change_me_root_pass
+      MARIADB_DATABASE: metatron
+      MARIADB_USER: metatron
+      MARIADB_PASSWORD: change_me_user_pass
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - metatron_net
+
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    image: ollama/ollama:latest
+    container_name: metatron-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    networks:
+      - metatron_net
+
+  metatron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: metatron-cli
+    restart: unless-stopped
+    depends_on:
+      - db
+      - ollama
+    volumes:
+      - ./METATRON:/app/METATRON
+      - metatron_reports:/app/reports
+      - ./reports:/root/METATRON/reports
+    networks:
+      - metatron_net
+    stdin_open: true
+    tty: true
+
+volumes:
+  mariadb_data:
+  ollama_data:
+  metatron_reports:
+
+networks:
+  metatron_net:
+    driver: bridge

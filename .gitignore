@@ -1,0 +1,9 @@
+reports/
+*.bak
+*.log
+*.zip
+*.tar
+*.tar.gz
+__pycache__/
+*.pyc
+.env
