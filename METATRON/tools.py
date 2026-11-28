@@ -132,6 +132,40 @@ def run_nikto(target: str) -> str:
     return run_tool(["nikto", "-h", target, "-nointeractive"], timeout=300)
 
 
+
+def _cap_output(text: str, max_chars: int = 2500) -> str:
+    text = text.strip()
+    if len(text) <= max_chars:
+        return text
+    return text[:max_chars] + f"\n... [truncated at {max_chars} chars to protect context]"
+
+def run_subfinder(target: str) -> str:
+    print(f"  [*] subfinder -d {target} -silent")
+    out = run_tool(["subfinder", "-d", target, "-silent"], timeout=90)
+    return _cap_output(out, 2000)
+
+def run_httpx(target: str) -> str:
+    print(f"  [*] httpx -u {target} -status-code -title -tech-detect -silent")
+    out = run_tool(["httpx", "-u", target, "-status-code", "-title", "-tech-detect", "-silent", "-no-color"], timeout=90)
+    return _cap_output(out, 2000)
+
+def run_ffuf(target: str) -> str:
+    url = target if target.startswith(("http://", "https://")) else f"http://{target}/FUZZ"
+    if "FUZZ" not in url:
+        url = url.rstrip("/") + "/FUZZ"
+    wl = "/usr/share/wordlists/dirb/common.txt"
+    if not os.path.exists(wl):
+        return "[!] Wordlist /usr/share/wordlists/dirb/common.txt not found."
+    print(f"  [*] ffuf -u {url} -w {wl}")
+    out = run_tool(["ffuf", "-u", url, "-w", wl, "-mc", "200,204,301,302,307,401,403", "-s", "-maxtime", "60"], timeout=75)
+    return _cap_output(out, 2500)
+
+def run_nuclei(target: str) -> str:
+    url = target if target.startswith(("http://", "https://")) else f"http://{target}"
+    print(f"  [*] nuclei -u {url} -severity low,medium,high,critical -silent")
+    out = run_tool(["nuclei", "-u", url, "-severity", "low,medium,high,critical", "-silent", "-nc", "-timeout", "5", "-retries", "1"], timeout=180)
+    return _cap_output(out, 3000)
+
 # ─────────────────────────────────────────────
 # MAIN RECON PIPELINE
 # ─────────────────────────────────────────────
@@ -143,6 +177,10 @@ TOOLS_MENU = {
     "4": ("curl headers", run_curl_headers),
     "5": ("dig DNS",      run_dig),
     "6": ("nikto",        run_nikto),
+    "7": ("subfinder",    run_subfinder),
+    "8": ("httpx",        run_httpx),
+    "9": ("ffuf",         run_ffuf),
+    "10": ("nuclei",      run_nuclei),
 }
 
 
@@ -189,7 +227,7 @@ def format_recon_for_llm(results: dict) -> str:
     return output
 
 
-ALLOWED_TOOLS = {"nmap", "whois", "whatweb", "curl", "dig", "nikto"}
+ALLOWED_TOOLS = {"nmap", "whois", "whatweb", "curl", "dig", "nikto", "subfinder", "httpx", "ffuf", "nuclei"}
 
 def run_tool_by_command(command_str: str) -> str:
     parts = command_str.strip().split()
