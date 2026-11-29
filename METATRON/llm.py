@@ -1,3 +1,11 @@
+def _safe_get(seq, idx, default=""):
+    try:
+        if isinstance(seq, (list, tuple)) and -len(seq) <= idx < len(seq):
+            return seq[idx]
+    except Exception:
+        pass
+    return default
+
 #!/usr/bin/env python3
 """
 METATRON - llm.py

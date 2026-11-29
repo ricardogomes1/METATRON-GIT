@@ -1,3 +1,11 @@
+def _safe_get(seq, idx, default=""):
+    try:
+        if isinstance(seq, (list, tuple)) and -len(seq) <= idx < len(seq):
+            return seq[idx]
+    except Exception:
+        pass
+    return default
+
 #!/usr/bin/env python3
 """
 METATRON - db.py
@@ -296,28 +304,28 @@ def print_history(rows):
     print(f"{'SL#':<6} {'TARGET':<28} {'DATE':<22} {'STATUS'}")
     print("─"*65)
     for row in rows:
-        print(f"{row[0]:<6} {row[1]:<28} {str(row[2]):<22} {row[3]}")
+        print(f"{_safe_get(row, 0):<6} {_safe_get(row, 1):<28} {str(_safe_get(row, 2)):<22} {_safe_get(row, 3)}")
     print()
 
 
 def print_session(data: dict):
     h = data["history"]
     print(f"\n{'═'*60}")
-    print(f"  SL# {h[0]} | Target: {h[1]} | {h[2]} | {h[3]}")
+    print(f"  SL# {_safe_get(h, 0)} | Target: {_safe_get(h, 1)} | {_safe_get(h, 2)} | {_safe_get(h, 3)}")
     print(f"{'═'*60}")
 
     print("\n[ VULNERABILITIES ]")
     if data["vulns"]:
         for v in data["vulns"]:
-            print(f"  id={v[0]} | {v[2]} | Severity: {v[3]} | Port: {v[4]} | Service: {v[5]}")
-            print(f"           {v[6]}")
+            print(f"  id={_safe_get(v, 0)} | {_safe_get(v, 2)} | Severity: {_safe_get(v, 3)} | Port: {_safe_get(v, 4)} | Service: {_safe_get(v, 5)}")
+            print(f"           {_safe_get(v, 6)}")
     else:
         print("  None recorded.")
 
     print("\n[ FIXES ]")
     if data["fixes"]:
         for f in data["fixes"]:
-            print(f"  id={f[0]} | sl_no={f[1]} | {f[2]}: {f[3]}")
+            print(f"  id={_safe_get(f, 0)} | sl_no={_safe_get(f, 1)} | {_safe_get(f, 2)}: {_safe_get(f, 3)}")
     else:
         print("  None recorded.")
 
@@ -325,24 +333,24 @@ def print_session(data: dict):
     if data["exploits"]:
         for e in data["exploits"]:
             try:
-                eid = e[0] if len(e) > 0 else "?"
-                elab = e[2] if len(e) > 2 else (e[1] if len(e) > 1 else "N/A")
-                etool = e[3] if len(e) > 3 else "consolidado"
-                eres = e[5] if len(e) > 5 else (e[-1] if len(e) > 0 else "")
+                eid = _safe_get(e, 0) if len(e) > 0 else "?"
+                elab = _safe_get(e, 2) if len(e) > 2 else (_safe_get(e, 1) if len(e) > 1 else "N/A")
+                etool = _safe_get(e, 3) if len(e) > 3 else "consolidado"
+                eres = _safe_get(e, 5) if len(e) > 5 else (_safe_get(e, -1) if len(e) > 0 else "")
                 print(f"  id={eid} | {elab} | Tool: {etool} | Result: {eres}")
             except Exception:
                 print(f"  item={e}")
-            print(f"           Payload: {e[4]}")
-            print(f"           Notes:   {e[6]}")
+            print(f"           Payload: {_safe_get(e, 4)}")
+            print(f"           Notes:   {_safe_get(e, 6)}")
     else:
         print("  None recorded.")
 
     print("\n[ SUMMARY ]")
     if data["summary"]:
         s = data["summary"]
-        print(f"  Risk Level : {s[4]}")
-        print(f"  Generated  : {s[5]}")
-        print(f"\n  AI Analysis:\n  {s[3][:500]}{'...' if len(str(s[3])) > 500 else ''}")
+        print(f"  Risk Level : {_safe_get(s, 4)}")
+        print(f"  Generated  : {_safe_get(s, 5)}")
+        print(f"\n  AI Analysis:\n  {_safe_get(s, 3)[:500]}{'...' if len(str(_safe_get(s, 3))) > 500 else ''}")
     else:
         print("  None recorded.")
     print()

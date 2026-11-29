@@ -1,3 +1,11 @@
+def _safe_get(seq, idx, default=""):
+    try:
+        if isinstance(seq, (list, tuple)) and -len(seq) <= idx < len(seq):
+            return seq[idx]
+    except Exception:
+        pass
+    return default
+
 #!/usr/bin/env python3
 """
 METATRON - tools.py
@@ -41,9 +49,9 @@ def run_tool(command: list, timeout: int = 120) -> str:
     except subprocess.TimeoutExpired:
         return f"[!] Timed out after {timeout}s: {' '.join(command)}"
     except FileNotFoundError:
-        return f"[!] Tool not found: {command[0]} — install it with: sudo apt install {command[0]}"
+        return f"[!] Tool not found: {_safe_get(command, 0)} — install it with: sudo apt install {_safe_get(command, 0)}"
     except Exception as e:
-        return f"[!] Unexpected error running {command[0]}: {e}"
+        return f"[!] Unexpected error running {_safe_get(command, 0)}: {e}"
 
 
 # ─────────────────────────────────────────────

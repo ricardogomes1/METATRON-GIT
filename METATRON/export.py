@@ -1,3 +1,11 @@
+def _safe_get(seq, idx, default=""):
+    try:
+        if isinstance(seq, (list, tuple)) and -len(seq) <= idx < len(seq):
+            return seq[idx]
+    except Exception:
+        pass
+    return default
+
 #!/usr/bin/env python3
 
 import os
@@ -65,9 +73,9 @@ def fetch_all_history():
 
 def export_pdf(data: dict, output_dir: str) -> str:
     h        = data["history"]
-    sl       = h[0]
-    tgt      = h[1]
-    date     = str(h[2])
+    sl       = _safe_get(h, 0)
+    tgt      = _safe_get(h, 1)
+    date     = str(_safe_get(h, 2))
     risk     = data["summary"][4] if data["summary"] else "UNKNOWN"
     ai       = data["summary"][3] if data["summary"] else ""
 
@@ -127,8 +135,8 @@ def export_pdf(data: dict, output_dir: str) -> str:
     if data["vulns"]:
         vd = [["#", "Vulnerability", "Severity", "Port", "Service"]]
         for v in data["vulns"]:
-            vd.append([str(v[0]), str(v[2] or "-"),
-                       str(v[3] or "-").upper(), str(v[4] or "-"), str(v[5] or "-")])
+            vd.append([str(_safe_get(v, 0)), str(_safe_get(v, 2) or "-"),
+                       str(_safe_get(v, 3) or "-").upper(), str(_safe_get(v, 4) or "-"), str(_safe_get(v, 5) or "-")])
         vt  = Table(vd, colWidths=[10*mm, 72*mm, 24*mm, 18*mm, 28*mm], repeatRows=1)
         vts = [
             ("FONTNAME",       (0,0), (-1,0),  "Helvetica-Bold"),
@@ -140,7 +148,7 @@ def export_pdf(data: dict, output_dir: str) -> str:
             ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.HexColor("#f9f9f9"), colors.white]),
         ]
         for i, v in enumerate(data["vulns"], 1):
-            sc = colors.HexColor(SEVERITY_COLORS.get((v[3] or "unknown").lower(), "#7f8c8d"))
+            sc = colors.HexColor(SEVERITY_COLORS.get((_safe_get(v, 3) or "unknown").lower(), "#7f8c8d"))
             vts.append(("TEXTCOLOR", (2,i), (2,i), sc))
             vts.append(("FONTNAME",  (2,i), (2,i), "Helvetica-Bold"))
         vt.setStyle(TableStyle(vts))
@@ -151,11 +159,11 @@ def export_pdf(data: dict, output_dir: str) -> str:
         story.append(HRFlowable(width="100%", thickness=0.5,
                                  color=colors.HexColor("#dddddd"), spaceAfter=6))
         for v in data["vulns"]:
-            sc  = colors.HexColor(SEVERITY_COLORS.get((v[3] or "unknown").lower(), "#7f8c8d"))
+            sc  = colors.HexColor(SEVERITY_COLORS.get((_safe_get(v, 3) or "unknown").lower(), "#7f8c8d"))
             lbl = ParagraphStyle("vl", fontSize=9, fontName="Helvetica-Bold", textColor=sc)
-            story.append(Paragraph(f"[{(v[3] or 'UNKNOWN').upper()}] {v[2]}", lbl))
-            if v[6]:
-                story.append(Paragraph(str(v[6]), body_style))
+            story.append(Paragraph(f"[{(_safe_get(v, 3) or 'UNKNOWN').upper()}] {_safe_get(v, 2)}", lbl))
+            if _safe_get(v, 6):
+                story.append(Paragraph(str(_safe_get(v, 6)), body_style))
             story.append(Spacer(1, 4))
     else:
         story.append(Paragraph("No vulnerabilities recorded.", body_style))
@@ -166,8 +174,8 @@ def export_pdf(data: dict, output_dir: str) -> str:
                              color=colors.HexColor("#dddddd"), spaceAfter=6))
     if data["fixes"]:
         for f in data["fixes"]:
-            story.append(Paragraph(f"Fix for {f[2] if len(f) > 2 and f[2] else 'item'}:", body_style))
-            story.append(Paragraph(str(f[3] if len(f) > 3 and f[3] else "-"), code_style))
+            story.append(Paragraph(f"Fix for {_safe_get(f, 2) if len(f) > 2 and _safe_get(f, 2) else 'item'}:", body_style))
+            story.append(Paragraph(str(_safe_get(f, 3) if len(f) > 3 and _safe_get(f, 3) else "-"), code_style))
             story.append(Spacer(1, 3))
     else:
         story.append(Paragraph("No fixes recorded.", body_style))
@@ -179,8 +187,8 @@ def export_pdf(data: dict, output_dir: str) -> str:
     if data["exploits"]:
         ed = [["#", "Exploit", "Tool", "Result"]]
         for e in data["exploits"]:
-            ed.append([str(e[0]), str(e[2] or "-")[:60],
-                       str(e[3] or "-")[:30], str(e[5] or "-")[:30]])
+            ed.append([str(_safe_get(e, 0)), str(_safe_get(e, 2) or "-")[:60],
+                       str(_safe_get(e, 3) or "-")[:30], str(_safe_get(e, 5) or "-")[:30]])
         et = Table(ed, colWidths=[10*mm, 80*mm, 40*mm, 28*mm])
         et.setStyle(TableStyle([
             ("FONTNAME",       (0,0), (-1,0),  "Helvetica-Bold"),
@@ -222,9 +230,9 @@ def export_pdf(data: dict, output_dir: str) -> str:
 
 def export_html(data: dict, output_dir: str) -> str:
     h    = data["history"]
-    sl   = h[0]
-    tgt  = h[1]
-    date = str(h[2])
+    sl   = _safe_get(h, 0)
+    tgt  = _safe_get(h, 1)
+    date = str(_safe_get(h, 2))
     risk = data["summary"][4] if data["summary"] else "UNKNOWN"
     ai   = data["summary"][3] if data["summary"] else ""
     rc   = RISK_COLORS.get(risk.upper(), "#7f8c8d")
@@ -234,25 +242,25 @@ def export_html(data: dict, output_dir: str) -> str:
     filename = os.path.join(output_dir, f"metatron_SL{sl}_{safe}.html")
     vuln_rows = ""
     for v in data["vulns"]:
-        sc = SEVERITY_COLORS.get((v[3] or "unknown").lower(), "#7f8c8d")
-        vuln_rows += (f"<tr><td>{v[0]}</td>"
-                      f"<td><strong>{v[2]}</strong><br><small>{v[6] or ''}</small></td>"
+        sc = SEVERITY_COLORS.get((_safe_get(v, 3) or "unknown").lower(), "#7f8c8d")
+        vuln_rows += (f"<tr><td>{_safe_get(v, 0)}</td>"
+                      f"<td><strong>{_safe_get(v, 2)}</strong><br><small>{_safe_get(v, 6) or ''}</small></td>"
                       f"<td><span style='color:{sc};font-weight:bold'>"
-                      f"{(v[3] or 'unknown').upper()}</span></td>"
-                      f"<td>{v[4] or '-'}</td><td>{v[5] or '-'}</td></tr>")
+                      f"{(_safe_get(v, 3) or 'unknown').upper()}</span></td>"
+                      f"<td>{_safe_get(v, 4) or '-'}</td><td>{_safe_get(v, 5) or '-'}</td></tr>")
 
     fix_rows = ""
     for f in data["fixes"]:
-        fix_rows += (f"<tr><td>{f[0] if len(f) > 0 else ''}</td><td>{f[2] if len(f) > 2 and f[2] else '-'}</td>"
-                     f"<td><code>{f[3] if len(f) > 3 and f[3] else '-'}</code></td>"
-                     f"<td>{(f[2] if len(f) > 2 and f[2] else 'ai')}</td></tr>")
+        fix_rows += (f"<tr><td>{_safe_get(f, 0) if len(f) > 0 else ''}</td><td>{_safe_get(f, 2) if len(f) > 2 and _safe_get(f, 2) else '-'}</td>"
+                     f"<td><code>{_safe_get(f, 3) if len(f) > 3 and _safe_get(f, 3) else '-'}</code></td>"
+                     f"<td>{(_safe_get(f, 2) if len(f) > 2 and _safe_get(f, 2) else 'ai')}</td></tr>")
 
     exp_rows = ""
     for e in data["exploits"]:
-        exp_rows += (f"<tr><td>{e[0]}</td><td>{e[2] or '-'}</td>"
-                     f"<td>{e[3] or '-'}</td>"
-                     f"<td><code>{str(e[4] or '-')[:80]}</code></td>"
-                     f"<td>{e[5] or '-'}</td></tr>")
+        exp_rows += (f"<tr><td>{_safe_get(e, 0)}</td><td>{_safe_get(e, 2) or '-'}</td>"
+                     f"<td>{_safe_get(e, 3) or '-'}</td>"
+                     f"<td><code>{str(_safe_get(e, 4) or '-')[:80]}</code></td>"
+                     f"<td>{_safe_get(e, 5) or '-'}</td></tr>")
 
     ai_html = "".join(f"<p>{line}</p>"
                       for line in str(ai).split("\n") if line.strip())
@@ -362,8 +370,8 @@ def export_menu(data: dict):
         return
 
     h   = data["history"]
-    sl  = h[0]
-    tgt = h[1]
+    sl  = _safe_get(h, 0)
+    tgt = _safe_get(h, 1)
 
     print(f"\n\033[33m{'─'*20} EXPORT SL#{sl} — {tgt} {'─'*20}\033[0m")
     print("  [1] PDF report")
@@ -405,7 +413,7 @@ if __name__ == "__main__":
     print(f"{'SL#':<6} {'TARGET':<28} {'DATE':<22} {'STATUS'}")
     print("─" * 65)
     for row in rows:
-        print(f"{row[0]:<6} {row[1]:<28} {str(row[2]):<22} {row[3]}")
+        print(f"{_safe_get(row, 0):<6} {_safe_get(row, 1):<28} {str(_safe_get(row, 2)):<22} {_safe_get(row, 3)}")
     print()
 
     sl_input = input("\033[36mEnter SL# to export: \033[0m").strip()

@@ -1,3 +1,11 @@
+def _safe_get(seq, idx, default=""):
+    try:
+        if isinstance(seq, (list, tuple)) and -len(seq) <= idx < len(seq):
+            return seq[idx]
+    except Exception:
+        pass
+    return default
+
 #!/usr/bin/env python3
 """
 METATRON - metatron.py
@@ -103,7 +111,7 @@ def new_scan():
 
     # check if target was scanned before
     history = get_all_history()
-    past = [row for row in history if row[1] == target]
+    past = [row for row in history if _safe_get(row, 1) == target]
     if past:
         warn(f"Target '{target}' has been scanned before ({len(past)} time(s)).")
         if not confirm("Continue with a new scan?"):
@@ -242,7 +250,7 @@ def edit_delete_menu(sl_no: int):
 
             print("\n[ VULNERABILITIES ]")
             for v in vulns:
-                print(f"  id={v[0]} | {v[2]} | {v[3]} | port {v[4]} | {v[5]}")
+                print(f"  id={_safe_get(v, 0)} | {_safe_get(v, 2)} | {_safe_get(v, 3)} | port {_safe_get(v, 4)} | {_safe_get(v, 5)}")
 
             vid = prompt("Enter vulnerability id to edit: ")
             if not vid.isdigit():
@@ -263,7 +271,7 @@ def edit_delete_menu(sl_no: int):
 
             print("\n[ FIXES ]")
             for f in fixes:
-                print(f"  id={f[0]} | vuln_id={f[2]} | {f[3][:80]}")
+                print(f"  id={_safe_get(f, 0)} | vuln_id={_safe_get(f, 2)} | {_safe_get(f, 3)[:80]}")
 
             fid = prompt("Enter fix id to edit: ")
             if not fid.isdigit():
@@ -282,7 +290,7 @@ def edit_delete_menu(sl_no: int):
 
             print("\n[ EXPLOITS ]")
             for e in exploits:
-                print(f"  id={e[0]} | {e[2]} | tool: {e[3]} | result: {e[5]}")
+                print(f"  id={_safe_get(e, 0)} | {_safe_get(e, 2)} | tool: {_safe_get(e, 3)} | result: {_safe_get(e, 5)}")
 
             eid = prompt("Enter exploit id to edit: ")
             if not eid.isdigit():
@@ -312,7 +320,7 @@ def edit_delete_menu(sl_no: int):
 
             print("\n[ VULNERABILITIES ]")
             for v in vulns:
-                print(f"  id={v[0]} | {v[2]} | {v[3]}")
+                print(f"  id={_safe_get(v, 0)} | {_safe_get(v, 2)} | {_safe_get(v, 3)}")
 
             vid = prompt("Enter vulnerability id to delete: ")
             if not vid.isdigit():
@@ -331,7 +339,7 @@ def edit_delete_menu(sl_no: int):
 
             print("\n[ FIXES ]")
             for f in fixes:
-                print(f"  id={f[0]} | vuln_id={f[2]} | {f[3][:80]}")
+                print(f"  id={_safe_get(f, 0)} | vuln_id={_safe_get(f, 2)} | {_safe_get(f, 3)[:80]}")
 
             fid = prompt("Enter fix id to delete: ")
             if not fid.isdigit():
@@ -350,7 +358,7 @@ def edit_delete_menu(sl_no: int):
 
             print("\n[ EXPLOITS ]")
             for e in exploits:
-                print(f"  id={e[0]} | {e[2]} | result: {e[5]}")
+                print(f"  id={_safe_get(e, 0)} | {_safe_get(e, 2)} | result: {_safe_get(e, 5)}")
 
             eid = prompt("Enter exploit id to delete: ")
             if not eid.isdigit():
