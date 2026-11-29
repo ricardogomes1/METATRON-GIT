@@ -324,7 +324,7 @@ def print_session(data: dict):
     print("\n[ EXPLOITS ATTEMPTED ]")
     if data["exploits"]:
         for e in data["exploits"]:
-            print(f"  id={e[0]} | {e[2]} | Tool: {e[3]} | Result: {e[5]}")
+            eid = e[0] if len(e) > 0 else "?"; elab = e[2] if len(e) > 2 else (e[1] if len(e) > 1 else "N/A"); etool = e[3] if len(e) > 3 else "consolidado"; eres = e[5] if len(e) > 5 else (e[-1] if len(e) > 0 else ""); print(f"  id={eid} | {elab} | Tool: {etool} | Result: {eres}")
             print(f"           Payload: {e[4]}")
             print(f"           Notes:   {e[6]}")
     else:

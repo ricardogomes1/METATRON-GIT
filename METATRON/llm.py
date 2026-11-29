@@ -177,7 +177,7 @@ def summarize_tool_output(raw_output: str) -> str:
             "stream": False,
             "think": False,
             "options": {
-                "num_predict": 512,
+                "num_predict": 1024,
                 "temperature": 0.2,
                 "top_p": 0.9,
             }
@@ -266,7 +266,7 @@ def parse_vulnerabilities(response: str) -> list:
                 j += 1
 
             if vuln["vuln_name"]:
-                vulns.append(vuln)
+                vuln["service"] = _normalize_service(vuln.get("port", ""), vuln.get("service", ""), vuln.get("description", "") + " " + vuln.get("vuln_name", "")); vulns.append(vuln)
 
         i += 1
 
