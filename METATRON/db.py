@@ -58,13 +58,14 @@ def save_vulnerability(sl_no: int, vuln_name: str, severity: str,
 
 
 def save_fix(sl_no: int, vuln_id: int, fix_text: str, source: str = "ai"):
-    """Insert a fix linked to a vulnerability."""
+    """Insert a fix linked to a session (sl_no) in fixes table."""
     conn = get_connection()
     c = conn.cursor()
+    title = f"Vuln #{vuln_id} ({source})"[:255]
     c.execute("""
-        INSERT INTO fixes (sl_no, vuln_id, fix_text, source)
-        VALUES (%s, %s, %s, %s)
-    """, (sl_no, vuln_id, fix_text, source))
+        INSERT INTO fixes (sl_no, fix_title, description)
+        VALUES (%s, %s, %s)
+    """, (sl_no, title, str(fix_text or "")))
     conn.commit()
     conn.close()
 
@@ -198,7 +199,7 @@ def edit_fix(fix_id: int, fix_text: str):
     """Edit the fix_text of a fix by id."""
     conn = get_connection()
     c = conn.cursor()
-    c.execute("UPDATE fixes SET fix_text = %s WHERE id = %s", (fix_text, fix_id))
+    c.execute("UPDATE fixes SET description = %s WHERE id = %s", (fix_text, fix_id))
     conn.commit()
     conn.close()
     print(f"[+] fix id={fix_id} updated.")
@@ -239,7 +240,6 @@ def delete_vulnerability(vuln_id: int):
     """Delete a single vulnerability and its linked fixes."""
     conn = get_connection()
     c = conn.cursor()
-    c.execute("DELETE FROM fixes WHERE vuln_id = %s", (vuln_id,))
     c.execute("DELETE FROM vulnerabilities WHERE id = %s", (vuln_id,))
     conn.commit()
     conn.close()
@@ -313,7 +313,7 @@ def print_session(data: dict):
     print("\n[ FIXES ]")
     if data["fixes"]:
         for f in data["fixes"]:
-            print(f"  id={f[0]} | vuln_id={f[2]} | [{f[4]}] {f[3]}")
+            print(f"  id={f[0]} | sl_no={f[1]} | {f[2]}: {f[3]}")
     else:
         print("  None recorded.")
 

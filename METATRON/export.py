@@ -166,8 +166,8 @@ def export_pdf(data: dict, output_dir: str) -> str:
                              color=colors.HexColor("#dddddd"), spaceAfter=6))
     if data["fixes"]:
         for f in data["fixes"]:
-            story.append(Paragraph(f"Fix for vuln id={f[2]}:", body_style))
-            story.append(Paragraph(str(f[3] or "-"), code_style))
+            story.append(Paragraph(f"Fix for {f[2] if len(f) > 2 and f[2] else 'item'}:", body_style))
+            story.append(Paragraph(str(f[3] if len(f) > 3 and f[3] else "-"), code_style))
             story.append(Spacer(1, 3))
     else:
         story.append(Paragraph("No fixes recorded.", body_style))
@@ -243,9 +243,9 @@ def export_html(data: dict, output_dir: str) -> str:
 
     fix_rows = ""
     for f in data["fixes"]:
-        fix_rows += (f"<tr><td>{f[0]}</td><td>vuln #{f[2]}</td>"
-                     f"<td><code>{f[3] or '-'}</code></td>"
-                     f"<td>{f[4] or 'ai'}</td></tr>")
+        fix_rows += (f"<tr><td>{f[0] if len(f) > 0 else ''}</td><td>{f[2] if len(f) > 2 and f[2] else '-'}</td>"
+                     f"<td><code>{f[3] if len(f) > 3 and f[3] else '-'}</code></td>"
+                     f"<td>{(f[2] if len(f) > 2 and f[2] else 'ai')}</td></tr>")
 
     exp_rows = ""
     for e in data["exploits"]:

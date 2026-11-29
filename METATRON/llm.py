@@ -13,8 +13,8 @@ from tools import run_tool_by_command, run_nmap, run_curl_headers
 from search import handle_search_dispatch
 
 OLLAMA_URL  = "http://ollama:11434/api/chat"
-MODEL_NAME  = "metatron-qwen"
-MAX_TOKENS = 8192
+MODEL_NAME  = "metatron-sec-lead"
+MAX_TOKENS = 2048
 MAX_TOOL_LOOPS = 9   # max times AI can call tools per session
 OLLAMA_TIMEOUT = 600 
 
@@ -76,8 +76,13 @@ def ask_ollama(messages: list) -> str:
             "model":  MODEL_NAME,
             "messages": messages,
             "stream": False,
+            "keep_alive": "10m",
+            "think": False,
             "options": {
                 "num_predict": MAX_TOKENS,
+                "num_ctx": 4096,
+                "num_ctx": 4096,
+                "num_ctx": 4096,
                 "temperature": 0.7,
                 "top_p": 0.9,
             }
@@ -137,6 +142,7 @@ def summarize_tool_output(raw_output: str) -> str:
     {"role": "system", "content": "You are a security data compressor. Extract only security-relevant facts. Return maximum 15 bullet points. Plain text only. No markdown."},
     {"role": "user", "content": f"Compress this tool output:\n{raw_output[:6000]}"} ],
             "stream": False,
+            "think": False,
             "options": {
                 "num_predict": 512,
                 "temperature": 0.2,
@@ -283,15 +289,37 @@ def parse_exploits(response: str) -> list:
     return exploits
 
 
-def parse_risk_level(response: str) -> str:
-    """Extract RISK_LEVEL from AI response."""
-    match = re.search(r'RISK_LEVEL:\s*(CRITICAL|HIGH|MEDIUM|LOW)', response, re.IGNORECASE)
-    return match.group(1).upper() if match else "UNKNOWN"
+def parse_risk_level(response: str, vulnerabilities: list | None = None) -> str:
+    """Extract RISK_LEVEL from AI response, with fallback from parsed vulnerabilities."""
+    match = re.search(r'RISK_LEVEL\s*[:\-]\s*\**\s*(CRITICAL|HIGH|MEDIUM|LOW)\b', response or "", re.IGNORECASE)
+    if match:
+        return match.group(1).upper()
+
+    rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+    best_score = 0
+    if vulnerabilities:
+        for v in vulnerabilities:
+            sev = str((v or {}).get("severity", "")).strip().lower()
+            best_score = max(best_score, rank.get(sev, 0))
+
+    inv_rank = {4: "CRITICAL", 3: "HIGH", 2: "MEDIUM", 1: "LOW"}
+    if best_score in inv_rank:
+        return inv_rank[best_score]
+
+    return "UNKNOWN"
 
 
 def parse_summary(response: str) -> str:
-    match = re.search(r'SUMMARY:\s*(.+)', response, re.IGNORECASE)
-    return match.group(1).strip() if match else ""
+    match = re.search(r'SUMMARY\s*[:\-]\s*(.+)', response or "", re.IGNORECASE | re.DOTALL)
+    if match:
+        line = match.group(1).splitlines()[0].strip()
+        if line:
+            return line[:1000]
+    for line in (response or "").splitlines():
+        clean = line.strip().lstrip("-*# ").strip()
+        if len(clean) >= 25 and not clean.startswith(("VULN:", "EXPLOIT:", "RISK_LEVEL:")):
+            return clean[:500]
+    return ""
 
 
 # ─────────────────────────────────────────────
@@ -351,7 +379,7 @@ If analysis is complete, give the final RISK_LEVEL and SUMMARY."""
 
     vulnerabilities = parse_vulnerabilities(final_response)
     exploits        = parse_exploits(final_response)
-    risk_level      = parse_risk_level(final_response)
+    risk_level      = parse_risk_level(final_response, vulnerabilities)
     summary         = parse_summary(final_response)
 
     print(f"\n[+] Parsed: {len(vulnerabilities)} vulns, {len(exploits)} exploits | Risk: {risk_level}")
@@ -387,3 +415,6 @@ if __name__ == "__main__":
     print(f"Summary    : {result['summary']}")
     print(f"Vulns found: {len(result['vulnerabilities'])}")
     print(f"Exploits   : {len(result['exploits'])}")
+
+
+
