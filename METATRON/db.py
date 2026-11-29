@@ -73,21 +73,25 @@ def save_fix(sl_no: int, vuln_id: int, fix_text: str, source: str = "ai"):
 def save_exploit(sl_no, exploit_name, tool_used, payload, result, notes):
     conn = get_connection()
     c = conn.cursor()
+    parts = [str(result or "").strip()]
+    if tool_used:
+        parts.append(f"Tool: {str(tool_used).strip()}")
+    if payload:
+        parts.append(f"Check: {str(payload).strip()}")
+    if notes:
+        parts.append(f"Notes: {str(notes).strip()}")
+    combined_result = " | ".join(x for x in parts if x)
     c.execute("""
-        INSERT INTO exploits_attempted 
-        (sl_no, exploit_name, tool_used, payload, result, notes)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO exploits_attempted
+        (sl_no, exploit_name, result)
+        VALUES (%s, %s, %s)
     """, (
         sl_no,
-        str(exploit_name or "")[:1000],
-        str(tool_used  or "")[:500],
-        str(payload    or ""),
-        str(result     or "")[:2000],
-        str(notes      or "")
+        str(exploit_name or "")[:255],
+        combined_result
     ))
     conn.commit()
     conn.close()
-
 
 def save_summary(sl_no: int, raw_scan: str, ai_analysis: str, risk_level: str):
     """Insert the full session summary."""
