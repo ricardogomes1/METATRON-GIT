@@ -70,6 +70,41 @@ STRICT ANTI-HALLUCINATION AND HIGH-SENSITIVITY RULES:
 # OLLAMA API CALL
 # ─────────────────────────────────────────────
 
+
+_SEEN_TOOL_CMDS = set()
+_SEEN_CURL_HEADS = set()
+
+def _is_redundant_tool_cmd(cmd: str) -> bool:
+    norm = " ".join((cmd or "").strip().split())
+    if not norm:
+        return True
+    if norm in _SEEN_TOOL_CMDS:
+        return True
+    if "curl" in norm and (" -sI" in norm or " -I" in norm):
+        parts = norm.split()
+        url = next((p for p in parts if p.startswith(("http://", "https://"))), None)
+        if url and url in _SEEN_CURL_HEADS:
+            return True
+        if url:
+            _SEEN_CURL_HEADS.add(url)
+    _SEEN_TOOL_CMDS.add(norm)
+    return False
+
+def _normalize_service(port, service, evidence=""):
+    svc = (service or "").strip().lower()
+    ev = (evidence or "").lower()
+    p = str(port or "").strip()
+    if p == "3389" or "ms-wbt-server" in ev or "rdp" in ev:
+        return "ms-wbt-server (rdp)"
+    if svc in ("", "unknown", "tcpwrapped"):
+        if "microsoft-iis" in ev or "\biis\b" in ev:
+            return "http (iis)"
+        if p == "443" or "https" in ev or "ssl" in ev:
+            return "https"
+        if p == "80" or "http/" in ev or "x-content-type-options" in ev or "etag:" in ev:
+            return "http"
+    return service or "unknown"
+
 def ask_ollama(messages: list) -> str:
     try:
         payload = {
@@ -372,7 +407,8 @@ List all vulnerabilities, fixes, and suggest exploits where applicable."""
 {tool_results}
 
 Continue your analysis with this new information.
-If analysis is complete, give the final RISK_LEVEL and SUMMARY."""
+If analysis is complete, give the final RISK_LEVEL and SUMMARY.
+- Never repeat curl -sI probes for the same URL; stop requesting tools once evidence is gathered and present the full, untruncated final analysis consolidating all findings."""
         })
 
     vulnerabilities = parse_vulnerabilities(final_response)

@@ -139,10 +139,16 @@ def run_nikto(target: str) -> str:
 
 
 def _cap_output(text: str, max_chars: int = 2500) -> str:
-    text = text.strip()
-    if len(text) <= max_chars:
-        return text
-    return text[:max_chars] + f"\n... [truncated at {max_chars} chars to protect context]"
+    if not text or len(text) <= max_chars:
+        return text or ""
+    half = max(400, (max_chars - 80) // 2)
+    omitted = len(text) - (half * 2)
+    return f"{text[:half]}\n\n... [{omitted} chars omitted] ...\n\n{text[-half:]}"
+
+def run_rdp_check(target: str, nmap_out: str) -> str:
+    if "3389/tcp" in (nmap_out or "") and "open" in (nmap_out or ""):
+        return run_tool(["nmap", "-Pn", "-p", "3389", "--script", "rdp-enum-encryption,rdp-ntlm-info,ssl-enum-ciphers", target], timeout=120)
+    return ""
 
 def run_subfinder(target: str) -> str:
     print(f"  [*] subfinder -d {target} -silent")
