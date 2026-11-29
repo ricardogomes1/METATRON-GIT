@@ -81,9 +81,7 @@ def ask_ollama(messages: list) -> str:
             "options": {
                 "num_predict": MAX_TOKENS,
                 "num_ctx": 4096,
-                "num_ctx": 4096,
-                "num_ctx": 4096,
-                "temperature": 0.7,
+                "temperature": 0.3,
                 "top_p": 0.9,
             }
         }

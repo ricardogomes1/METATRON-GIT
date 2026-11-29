@@ -6,6 +6,7 @@ Tools used: nmap, whois, whatweb, curl, dig, nikto
 OS: Parrot OS (all these tools are pre-installed or easily available)
 """
 
+import os
 import subprocess
 
 
@@ -58,7 +59,8 @@ def run_nmap(target: str) -> str:
     --open : only show open ports
     """
     print(f"  [*] nmap -sV -sC -T4 --open {target}")
-    return run_tool(["nmap", "-sV", "-sC", "-T4", "--open", target], timeout=180)
+    out = run_tool(["nmap", "-sV", "-sC", "-T4", "--open", target], timeout=180)
+    return _cap_output(out, 3500)
 
 
 def run_whois(target: str) -> str:
@@ -75,7 +77,8 @@ def run_whatweb(target: str) -> str:
     -a 3 : aggression level 3 (active but not destructive)
     """
     print(f"  [*] whatweb -a 3 {target}")
-    return run_tool(["whatweb", "-a", "3", target], timeout=60)
+    out = run_tool(["whatweb", "-a", "3", target], timeout=60)
+    return _cap_output(out, 2500)
 
 
 def run_curl_headers(target: str) -> str:
@@ -100,7 +103,8 @@ def run_curl_headers(target: str) -> str:
         f"https://{target}"
     ], timeout=20)
 
-    return f"[HTTP Headers]\n{output}\n\n[HTTPS Headers]\n{https_output}"
+    combined = f"[HTTP Headers]\n{output}\n\n[HTTPS Headers]\n{https_output}"
+    return _cap_output(combined, 3000)
 
 
 def run_dig(target: str) -> str:
@@ -129,7 +133,8 @@ def run_nikto(target: str) -> str:
     WARNING: noisy tool, only run with permission
     """
     print(f"  [*] nikto -h {target}  (this may take a while...)")
-    return run_tool(["nikto", "-h", target, "-nointeractive"], timeout=300)
+    out = run_tool(["nikto", "-h", target, "-nointeractive"], timeout=300)
+    return _cap_output(out, 3500)
 
 
 
@@ -199,6 +204,8 @@ def run_default_recon(target: str) -> dict:
     results["whatweb"]      = run_whatweb(target)
     results["curl_headers"] = run_curl_headers(target)
     results["dig"]          = run_dig(target)
+    results["httpx"]        = run_httpx(target)
+    results["nuclei"]       = run_nuclei(target)
 
     print("─" * 50)
     print("[+] Recon complete.\n")
@@ -239,7 +246,7 @@ def run_tool_by_command(command_str: str) -> str:
     if tool not in ALLOWED_TOOLS:
         return f"[!] Tool '{parts[0]}' is not permitted. Allowed: {ALLOWED_TOOLS}"
     
-    return run_tool(parts)
+    return run_tool(parts, timeout=180)
 
 # ─────────────────────────────────────────────
 # INTERACTIVE TOOL SELECTOR (called from CLI)
